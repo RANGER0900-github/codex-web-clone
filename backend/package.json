@@ -1,0 +1,35 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "description": "Codex Web Clone Backend",
+  "main": "dist/server.js",
+  "type": "module",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "dev": "tsc --watch",
+    "test": "node --experimental-specifier-resolution=node dist/tests/ruflo-integration.test.js"
+  },
+  "keywords": ["codex", "ai", "coding-assistant"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@claude-flow/memory": "^3.0.0-alpha.11",
+    "@claude-flow/swarm": "^3.0.0-alpha.1",
+    "express": "^5.2.1",
+    "uuid": "^13.0.0",
+    "ws": "^8.19.0",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.3.3",
+    "@types/uuid": "^10.0.0",
+    "@types/ws": "^8.18.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
