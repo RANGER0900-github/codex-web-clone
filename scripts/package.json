@@ -1,0 +1,19 @@
+{
+  "name": "codex-web-clone-scripts",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Diagnostic and validation scripts for Codex Web Clone",
+  "scripts": {
+    "validate:nvidia": "npx ts-node --esm validate-nvidia.ts",
+    "test:streaming": "npx ts-node --esm test-streaming.ts",
+    "test:websearch": "npx ts-node --esm test-websearch-mcp.ts"
+  },
+  "dependencies": {
+    "node-fetch": "^3.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
