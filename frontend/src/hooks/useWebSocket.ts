@@ -25,7 +25,8 @@ export function useWebSocket(url: string) {
           console.log('WebSocket message:', data);
 
           switch (data.type) {
-            case 'ai-chunk':
+            case 'ai-response':
+        case 'ai-chunk':
               updateLastMessage(data.data || '');
               break;
             case 'ai-complete':

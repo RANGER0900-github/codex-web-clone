@@ -7,16 +7,6 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import { createServer } from 'http';
 import { NvidiaAuthService } from './services/nvidia-auth.js';
-// Ruflo is optional - will be used for agent orchestration
-let initializeRufloSwarm = null;
-try {
-    const rufloModule = await import('./mcp/ruflo-integration.js');
-    initializeRufloSwarm = rufloModule.initializeRufloSwarm;
-}
-catch (error) {
-    console.log('⚠️  Ruflo integration not available (agent orchestration disabled)');
-    console.log('   This is OK for basic functionality');
-}
 const app = express();
 const PORT = process.env.PORT || 3000;
 // Middleware
@@ -97,7 +87,7 @@ app.get('/api/has-key', async (req, res) => {
         res.status(500).json({ error: 'Failed to check API key' });
     }
 });
-// Chat endpoint (placeholder for now)
+// Chat endpoint with NVIDIA API integration
 app.post('/api/chat', async (req, res) => {
     try {
         const { message } = req.body;
@@ -105,24 +95,65 @@ app.post('/api/chat', async (req, res) => {
             res.status(400).json({ error: 'Message required' });
             return;
         }
-        // TODO: Implement actual chat logic with Ruflo orchestration
-        res.json({
-            response: 'Chat endpoint ready - Ruflo integration pending',
-            message,
+        const authService = new NvidiaAuthService();
+        const apiKey = await authService.getApiKey();
+        const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                model: 'minimaxai/minimax-m2.5',
+                messages: [{ role: 'user', content: message }],
+                max_tokens: 1024,
+                stream: false,
+            }),
         });
+        if (!response.ok) {
+            const error = await response.text();
+            throw new Error(`NVIDIA API error: ${response.status} - ${error}`);
+        }
+        const data = await response.json();
+        const aiResponse = data.choices?.[0]?.message?.content || 'No response';
+        res.json({ response: aiResponse });
     }
     catch (error) {
         console.error('Chat error:', error);
-        res.status(500).json({ error: 'Chat failed' });
+        res.status(500).json({ error: error instanceof Error ? error.message : 'Chat failed' });
     }
 });
 // Create HTTP server
 const server = createServer(app);
 // Initialize WebSocket server
 const wss = new WebSocketServer({ server });
+// Helper function to call NVIDIA API
+async function callNvidiaApi(message) {
+    const authService = new NvidiaAuthService();
+    const apiKey = await authService.getApiKey();
+    const response = await fetch('https://integrate.api.nvidia.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            model: 'minimaxai/minimax-m2.5',
+            messages: [{ role: 'user', content: message }],
+            max_tokens: 1024,
+            stream: false,
+        }),
+    });
+    if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`NVIDIA API error: ${response.status} - ${error}`);
+    }
+    const data = await response.json();
+    return data.choices?.[0]?.message?.content || 'No response';
+}
 wss.on('connection', (ws) => {
     console.log('📱 Client connected to WebSocket');
-    ws.on('message', (data) => {
+    ws.on('message', async (data) => {
         try {
             const message = JSON.parse(data.toString());
             console.log('Received:', message);
@@ -132,11 +163,23 @@ wss.on('connection', (ws) => {
                     ws.send(JSON.stringify({ type: 'pong' }));
                     break;
                 case 'chat':
-                    // TODO: Implement Ruflo orchestration and AI streaming
-                    ws.send(JSON.stringify({
-                        type: 'ai-response',
-                        data: 'WebSocket ready - AI streaming pending',
-                    }));
+                    // Send "thinking" status
+                    ws.send(JSON.stringify({ type: 'ai-thinking', data: true }));
+                    try {
+                        // Call NVIDIA API
+                        const aiResponse = await callNvidiaApi(message.content || message.message);
+                        // Send the AI response
+                        ws.send(JSON.stringify({
+                            type: 'ai-response',
+                            data: aiResponse,
+                        }));
+                    }
+                    catch (error) {
+                        ws.send(JSON.stringify({
+                            type: 'error',
+                            error: error instanceof Error ? error.message : 'AI request failed',
+                        }));
+                    }
                     break;
                 default:
                     ws.send(JSON.stringify({
@@ -165,27 +208,11 @@ wss.on('connection', (ws) => {
         message: 'Connected to Codex Web Clone backend',
     }));
 });
-// Start server (Ruflo initialization is optional)
-async function startServer() {
-    try {
-        if (initializeRufloSwarm) {
-            const coordinator = await initializeRufloSwarm();
-            console.log('✅ Ruflo Swarm Coordinator initialized');
-        }
-    }
-    catch (error) {
-        console.log('⚠️  Warning: Ruflo initialization skipped (optional feature)');
-        console.log('   Reason:', error instanceof Error ? error.message : 'Unknown error');
-    }
-    server.listen(PORT, () => {
-        console.log(`\n🚀 Codex Web Clone Backend running on http://localhost:${PORT}`);
-        console.log(`📡 WebSocket server listening on ws://localhost:${PORT}`);
-        console.log(`🏥 Health check: http://localhost:${PORT}/health\n`);
-    });
-}
-startServer().catch((error) => {
-    console.error('❌ Server startup failed:', error);
-    process.exit(1);
+// Start server
+server.listen(PORT, () => {
+    console.log(`\n🚀 Codex Web Clone Backend running on http://localhost:${PORT}`);
+    console.log(`📡 WebSocket server listening on ws://localhost:${PORT}`);
+    console.log(`🏥 Health check: http://localhost:${PORT}/health\n`);
 });
 // Graceful shutdown
 process.on('SIGTERM', () => {
