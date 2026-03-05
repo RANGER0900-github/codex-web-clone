@@ -1,12 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Message } from '../types';
+import { useChatStore } from '../store/chatStore';
 
-interface MessageListProps {
-  messages: Message[];
-}
-
-export const MessageList: React.FC<MessageListProps> = ({ messages }) => {
+export const MessageList: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const { messages } = useChatStore();
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -15,18 +12,21 @@ export const MessageList: React.FC<MessageListProps> = ({ messages }) => {
     }
   }, [messages]);
 
-  return (
-    <div
-      ref={containerRef}
-      className="message-list flex-1 overflow-y-auto"
-    >
-      {messages.length === 0 && (
-        <div className="flex flex-col items-center justify-center h-full text-gray-500">
-          <p className="text-lg mb-2">No messages yet</p>
-          <p className="text-sm">Start a conversation with the AI assistant</p>
-        </div>
-      )}
+  if (messages.length === 0) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center text-gray-500">
+        <div className="text-6xl mb-4">💬</div>
+        <p className="text-lg mb-2">No messages yet</p>
+        <p className="text-sm">Start a conversation with the AI assistant</p>
+        <p className="text-xs mt-4 text-gray-600">
+          Tip: Click ⚙️ Settings to configure your NVIDIA API key
+        </p>
+      </div>
+    );
+  }
 
+  return (
+    <div ref={containerRef} className="flex-1 overflow-y-auto p-4 space-y-4">
       {messages.map((msg) => (
         <div
           key={msg.id}
@@ -41,18 +41,14 @@ export const MessageList: React.FC<MessageListProps> = ({ messages }) => {
                 {msg.role === 'user' ? 'You' : 'AI Assistant'}
               </div>
               <div className="text-white whitespace-pre-wrap break-words">
-                {msg.content || msg.streaming ? (
-                  <>
-                    {msg.content}
-                    {msg.streaming && (
-                      <span className="typing-indicator">
-                        <span></span>
-                        <span></span>
-                        <span></span>
-                      </span>
-                    )}
-                  </>
-                ) : null}
+                {msg.content}
+                {msg.streaming && (
+                  <span className="inline-flex ml-1">
+                    <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                    <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                    <span className="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -13,9 +13,10 @@ export interface TaskStatus {
 }
 
 export interface WebSocketMessage {
-  type: 'chat' | 'ai-chunk' | 'ai-complete' | 'task-progress' | 'task-complete';
+  type: 'chat' | 'ai-chunk' | 'ai-complete' | 'ai-response' | 'ai-thinking' | 'task-progress' | 'task-complete' | 'error' | 'connected' | 'pong' | 'ping';
   message?: string;
   data?: string;
+  error?: string;
   taskId?: string;
   status?: string;
   progress?: number;
