@@ -28,3 +28,4 @@ npm-debug.log*
 
 # CodeX encrypted keys
 .codex/keys.enc
+.worktrees
